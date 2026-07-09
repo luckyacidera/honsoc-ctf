@@ -8,24 +8,26 @@ abstract class BaseModel
         $this->db = Database::connect();
     }
 
-    protected function fetchAll(string $sql, array $params = []): array
+    protected function run(string $sql, array $params = []): PDOStatement
     {
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
-        return $stmt->fetchAll();
+        return $stmt;
+    }
+
+    protected function fetchAll(string $sql, array $params = []): array
+    {
+        return $this->run($sql, $params)->fetchAll();
     }
 
     protected function fetch(string $sql, array $params = []): ?array
     {
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        $row = $stmt->fetch();
+        $row = $this->run($sql, $params)->fetch();
         return $row ?: null;
     }
 
     protected function execute(string $sql, array $params = []): bool
     {
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute($params);
+        return $this->run($sql, $params)->rowCount() >= 0;
     }
 }

@@ -14,6 +14,7 @@
                         </div>
                         <a class="admin-challenge-title" href="<?= url('page=challenge&action=show&id=' . (int)$ch['id']) ?>"><?= e($ch['title']) ?></a>
                         <div class="mini-meta"><span><?= (int)$ch['solve_count'] ?> solves</span><span class="separator-dot"></span><span class="<?= $ch['is_visible'] ? 'visible' : 'hidden-status' ?>"><?= svg_icon($ch['is_visible'] ? 'eye' : 'eye-off', 'tiny') ?> <?= $ch['is_visible'] ? 'VISIBLE' : 'HIDDEN' ?></span></div>
+                        <div class="admin-flag-inline"><span>FLAG</span><code><?= e($ch['flag']) ?></code></div>
                     </div>
                     <form method="post" action="<?= url('page=admin&action=delete') ?>" data-confirm="Delete this challenge? This also deletes its hints, submissions, and solves.">
                         <input type="hidden" name="id" value="<?= (int)$ch['id'] ?>">

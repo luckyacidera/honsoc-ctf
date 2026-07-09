@@ -8,7 +8,8 @@ class UserModel extends BaseModel
 
     public function findByAgentName(string $agentName): ?array
     {
-        return $this->fetch('SELECT * FROM users WHERE LOWER(agent_name) = LOWER(?) AND is_active = 1', [$agentName]);
+        // The table collation is utf8mb4_unicode_ci, so this remains case-insensitive while still using the UNIQUE agent_name index.
+        return $this->fetch('SELECT * FROM users WHERE agent_name = ? AND is_active = 1 LIMIT 1', [$agentName]);
     }
 
     public function register(string $agentName, string $facebookName): int
@@ -27,9 +28,8 @@ class UserModel extends BaseModel
 
     public function getScore(int $userId): int
     {
-        $earned = $this->fetch('SELECT COALESCE(SUM(c.points), 0) AS total FROM challenge_solves s JOIN challenges c ON c.id = s.challenge_id WHERE s.user_id = ?', [$userId]);
-        $spent = $this->fetch('SELECT COALESCE(SUM(h.cost), 0) AS total FROM hint_unlocks u JOIN challenge_hints h ON h.id = u.hint_id WHERE u.user_id = ?', [$userId]);
-        return (int)($earned['total'] ?? 0) - (int)($spent['total'] ?? 0);
+        $row = $this->fetch('SELECT score_cache FROM users WHERE id = ? AND is_active = 1', [$userId]);
+        return (int)($row['score_cache'] ?? 0);
     }
 
     public function solvedIds(int $userId): array
@@ -46,61 +46,21 @@ class UserModel extends BaseModel
 
     public function getRank(int $userId): int
     {
-        $score = $this->getScore($userId);
-        $rows = $this->fetchAll("
-            SELECT u.id, COALESCE(points.earned, 0) - COALESCE(hints.spent, 0) AS score
-            FROM users u
-            LEFT JOIN (
-                SELECT s.user_id, SUM(c.points) AS earned
-                FROM challenge_solves s
-                JOIN challenges c ON c.id = s.challenge_id
-                GROUP BY s.user_id
-            ) points ON points.user_id = u.id
-            LEFT JOIN (
-                SELECT hu.user_id, SUM(ch.cost) AS spent
-                FROM hint_unlocks hu
-                JOIN challenge_hints ch ON ch.id = hu.hint_id
-                GROUP BY hu.user_id
-            ) hints ON hints.user_id = u.id
-            WHERE u.role = 'participant'
-        ");
-        $better = 0;
-        foreach ($rows as $row) {
-            if ((int)$row['id'] !== $userId && (int)$row['score'] > $score) {
-                $better++;
-            }
+        $user = $this->fetch('SELECT id, role, score_cache, last_solve_at FROM users WHERE id = ? AND is_active = 1', [$userId]);
+        if (!$user || $user['role'] !== 'participant' || (int)$user['score_cache'] <= 0) {
+            return 0;
         }
-        return $better + 1;
+
+        $score = (int)$user['score_cache'];
+        $lastSolve = $user['last_solve_at'] ?: '9999-12-31 23:59:59';
+        $row = $this->fetch("\n            SELECT COUNT(*) AS better\n            FROM users\n            WHERE role = 'participant'\n              AND is_active = 1\n              AND (\n                    score_cache > ?\n                    OR (score_cache = ? AND COALESCE(last_solve_at, '9999-12-31 23:59:59') < ?)\n                  )\n        ", [$score, $score, $lastSolve]);
+        return (int)($row['better'] ?? 0) + 1;
     }
 
-    public function leaderboard(): array
+    public function leaderboard(int $limit = 100): array
     {
-        return $this->fetchAll("
-            SELECT u.id, u.agent_name, u.facebook_name, u.last_login_at,
-                COALESCE(points.earned, 0) - COALESCE(hints.spent, 0) AS score,
-                COALESCE(points.solved_count, 0) AS solved_count,
-                COALESCE(lastsolve.last_solve, u.last_login_at) AS last_solve
-            FROM users u
-            LEFT JOIN (
-                SELECT s.user_id, SUM(c.points) AS earned, COUNT(*) AS solved_count
-                FROM challenge_solves s
-                JOIN challenges c ON c.id = s.challenge_id
-                GROUP BY s.user_id
-            ) points ON points.user_id = u.id
-            LEFT JOIN (
-                SELECT hu.user_id, SUM(h.cost) AS spent
-                FROM hint_unlocks hu
-                JOIN challenge_hints h ON h.id = hu.hint_id
-                GROUP BY hu.user_id
-            ) hints ON hints.user_id = u.id
-            LEFT JOIN (
-                SELECT user_id, MAX(solved_at) AS last_solve
-                FROM challenge_solves
-                GROUP BY user_id
-            ) lastsolve ON lastsolve.user_id = u.id
-            WHERE u.role = 'participant' AND u.is_active = 1
-            ORDER BY score DESC, last_solve ASC
-        ");
+        $limit = max(1, min(500, $limit));
+        return $this->fetchAll("\n            SELECT id, agent_name, facebook_name, last_login_at,\n                   score_cache AS score, solved_count,\n                   COALESCE(last_solve_at, last_login_at, created_at) AS last_solve\n            FROM users\n            WHERE role = 'participant' AND is_active = 1\n            ORDER BY score_cache DESC, COALESCE(last_solve_at, '9999-12-31 23:59:59') ASC, id ASC\n            LIMIT $limit\n        ");
     }
 
     public function totalParticipants(): int
@@ -111,7 +71,7 @@ class UserModel extends BaseModel
 
     public function activeNowCount(): int
     {
-        $row = $this->fetch("SELECT COUNT(*) AS total FROM users WHERE role = 'participant' AND last_login_at >= DATE_SUB(NOW(), INTERVAL 30 MINUTE)");
+        $row = $this->fetch("SELECT COUNT(*) AS total FROM users WHERE role = 'participant' AND is_active = 1 AND last_login_at >= DATE_SUB(NOW(), INTERVAL 30 MINUTE)");
         return (int)($row['total'] ?? 0);
     }
 }

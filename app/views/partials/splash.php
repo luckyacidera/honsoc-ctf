@@ -9,7 +9,7 @@
     </svg>
     <div class="splash-logo">
         <p class="splash-kicker anim-fade">HONSOC presents</p>
-        <h1 class="splash-title anim-power">HonSoc</h1>
+        <h1 class="splash-title anim-power">HONSOC</h1>
         <h2 class="splash-subtitle anim-fade2">CTF</h2>
         <p class="splash-version anim-fade3">v2025.1 // SYSTEM ONLINE</p>
     </div>

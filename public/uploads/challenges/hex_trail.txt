@@ -1,0 +1,5 @@
+HONSOC Hex Trail
+
+Convert each hex byte to text.
+
+48 4f 4e 53 4f 43 7b 68 65 78 5f 74 72 61 69 6c 5f 66 6f 75 6e 64 7d

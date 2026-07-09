@@ -1,4 +1,5 @@
 <div class="content-pad">
+    <?php if (!empty($flash)): ?><div class="flash <?= e($flash['type']) ?>"><?= svg_icon($flash['type']==='success' ? 'check' : 'alert', 'tiny') ?><?= e($flash['message']) ?></div><?php endif; ?>
     <div class="profile-card">
         <div class="profile-glow"></div>
         <div class="profile-head">
@@ -6,6 +7,24 @@
             <div class="profile-icon"><?= svg_icon('profile') ?></div>
         </div>
         <div class="trace-divider"><span></span></div>
+
+        <?php if (($user['role'] ?? '') === 'admin'): ?>
+            <form class="admin-profile-control" method="post" action="<?= url('page=admin&action=toggleEvent') ?>">
+                <input type="hidden" name="return" value="profile">
+                <input type="hidden" name="status" value="<?= ($eventStatus ?? 'running') === 'stopped' ? 'running' : 'stopped' ?>">
+                <button class="btn <?= ($eventStatus ?? 'running') === 'stopped' ? 'btn-primary' : 'btn-danger' ?> btn-block" type="submit">
+                    <?= svg_icon(($eventStatus ?? 'running') === 'stopped' ? 'power' : 'x', 'tiny') ?>
+                    <?= ($eventStatus ?? 'running') === 'stopped' ? 'RESUME CTF' : 'STOP CTF' ?>
+                </button>
+            </form>
+            <form class="admin-profile-control" method="post" action="<?= url('page=admin&action=resetUserData') ?>" onsubmit="return confirm('Delete all participant accounts, submissions, solves, and hint unlocks? This cannot be undone.');">
+                <input type="hidden" name="confirm_reset" value="YES_RESET_USER_DATA">
+                <button class="btn btn-danger btn-block" type="submit">
+                    <?= svg_icon('trash', 'tiny') ?>
+                    DELETE USER DATA / FRESH START
+                </button>
+            </form>
+        <?php endif; ?>
         <div class="stat-grid">
             <div class="stat"><div class="stat-num"><?= (int)$scoreValue ?></div><div class="stat-label">Score</div></div>
             <div class="stat"><div class="stat-num"><?= $scoreValue === 0 ? 'N/A' : '#' . (int)$rankValue ?></div><div class="stat-label">Rank</div></div>

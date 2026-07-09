@@ -1,0 +1,7 @@
+HONSOC training packet capture export
+
+Rule: XOR every byte with hexadecimal key 0x13.
+Cipher bytes:
+5b 5c 5d 40 5c 50 68 6b 7c 61 4c 63 72 70 78 76 67 4c 66 7d 7f 7c 70 78 76 77 6e
+
+Tip: Convert each hex byte to a character after XOR.

@@ -1,10 +1,10 @@
 <?php
-// CircuitCTF PHP MVC configuration
+// HONSOC CTF PHP MVC configuration
 // Change these values for your hosting/database environment before deployment.
 
-define('APP_NAME', 'HonSoc CTF');
+define('APP_NAME', 'HONSOC CTF');
 define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
-define('DB_NAME', getenv('DB_NAME') ?: 'circuitctf');
+define('DB_NAME', getenv('DB_NAME') ?: 'honsoc_ctf');
 define('DB_USER', getenv('DB_USER') ?: 'root');
 define('DB_PASS', getenv('DB_PASS') ?: '');
 define('DB_CHARSET', 'utf8mb4');
@@ -15,10 +15,15 @@ define('ROOT_PATH', dirname(__DIR__));
 define('UPLOAD_PATH', ROOT_PATH . '/public/uploads/challenges');
 define('UPLOAD_URL', BASE_URL . '/public/uploads/challenges');
 
-define('SESSION_USER_KEY', 'circuitctf_user_id');
+define('SESSION_USER_KEY', 'honsoc_ctf_user_id');
+define('ASSET_VERSION', '20260710-fresh-start');
 
 if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    session_start([
+        'cookie_httponly' => true,
+        'cookie_samesite' => 'Lax',
+        'use_strict_mode' => true,
+    ]);
 }
 
 spl_autoload_register(function ($class) {
@@ -36,6 +41,16 @@ spl_autoload_register(function ($class) {
 
 function e($value): string {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+}
+
+function mask_agent_name(?string $name): string {
+    $name = trim((string)$name);
+    if ($name === '') {
+        return '***';
+    }
+    $prefix = function_exists('mb_substr') ? mb_substr($name, 0, 3, 'UTF-8') : substr($name, 0, 3);
+    $length = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
+    return $prefix . str_repeat('*', max(0, $length - 3));
 }
 
 

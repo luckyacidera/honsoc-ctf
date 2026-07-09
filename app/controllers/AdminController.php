@@ -3,7 +3,6 @@ class AdminController extends BaseController
 {
     private ChallengeModel $challenges;
     private SubmissionModel $submissions;
-    private SystemModel $system;
 
     public function __construct()
     {
@@ -21,8 +20,10 @@ class AdminController extends BaseController
     public function dashboard(): void
     {
         $this->requireAdmin();
+        $flash = $this->getFlash();
         $this->render('admin/dashboard', [
             'tab' => 'dashboard',
+            'flash' => $flash,
             'totalParticipants' => $this->users->totalParticipants(),
             'totalSolves' => $this->challenges->totalSolves(),
             'totalChallenges' => $this->challenges->totalChallenges(),
@@ -33,13 +34,44 @@ class AdminController extends BaseController
         ]);
     }
 
+
+
+    public function toggleEvent(): void
+    {
+        $this->requireAdmin();
+        $status = strtolower((string)($_POST['status'] ?? 'running')) === 'stopped' ? 'stopped' : 'running';
+        $this->system->setEventStatus($status);
+        $return = (string)($_POST['return'] ?? 'profile');
+        redirect($return === 'profile' ? 'page=profile' : 'page=admin&action=dashboard');
+    }
+
+
+
+    public function resetUserData(): void
+    {
+        $this->requireAdmin();
+        if (strtolower((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'post') {
+            redirect('page=profile');
+        }
+
+        $confirm = (string)($_POST['confirm_reset'] ?? '');
+        if ($confirm !== 'YES_RESET_USER_DATA') {
+            $this->flash('error', 'Fresh start was cancelled.');
+            redirect('page=profile');
+        }
+
+        $deleted = $this->system->resetParticipantData();
+        $this->flash('success', 'Fresh start complete. Deleted ' . $deleted['participants'] . ' participant account(s), ' . $deleted['solves'] . ' solve(s), ' . $deleted['submissions'] . ' submission(s), and ' . $deleted['hints'] . ' hint unlock(s).');
+        redirect('page=profile');
+    }
+
     public function leaderboard(): void
     {
         $this->requireAdmin();
         $this->render('admin/leaderboard', [
             'tab' => 'leaderboard',
-            'leaderboard' => $this->users->leaderboard(),
-            'timeline' => $this->submissions->scoreTimeline(),
+            'leaderboard' => $this->users->leaderboard(100),
+            'timeline' => $this->submissions->scoreTimeline(6),
         ]);
     }
 
@@ -134,7 +166,7 @@ class AdminController extends BaseController
         $this->render('admin/qr', [
             'tab' => 'qr',
             'qrUrl' => $this->system->setting('qr_url', url('page=auth&action=register')),
-            'qrLabel' => $this->system->setting('qr_label', 'Scan to join CircuitCTF'),
+            'qrLabel' => $this->system->setting('qr_label', 'Scan to join HONSOC CTF!'),
         ]);
     }
 

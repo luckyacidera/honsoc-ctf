@@ -18,10 +18,20 @@
     <div class="description panel anim-fade">
         <?= render_description($challenge['description']) ?>
     </div>
+    <?php if (($user['role'] ?? '') === 'admin'): ?>
+        <div class="admin-flag-panel">
+            <?= svg_icon('shield', 'tiny') ?>
+            <span>ADMIN FLAG VIEW</span>
+            <code><?= e($challenge['flag']) ?></code>
+        </div>
+    <?php endif; ?>
     <?php if (!empty($challenge['attachments'])): ?>
         <div style="margin-bottom:16px">
             <p class="block-label">Attachment</p>
             <?php foreach ($challenge['attachments'] as $att): ?>
+                <?php if (str_starts_with((string)($att['mime_type'] ?? ''), 'image/')): ?>
+                    <img class="challenge-image" src="<?= e(BASE_URL . '/' . ltrim($att['path'], '/')) ?>" alt="<?= e($att['original_filename']) ?>">
+                <?php endif; ?>
                 <a class="attachment-btn" href="<?= url('page=challenge&action=download&attachment_id=' . (int)$att['id']) ?>">
                     <?= svg_icon('download', 'tiny') ?><span><?= e($att['original_filename']) ?></span><span class="right">TAP TO DOWNLOAD</span>
                 </a>

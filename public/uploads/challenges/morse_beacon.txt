@@ -1,0 +1,7 @@
+HONSOC Morse Beacon
+
+Decode this Morse message using any mobile Morse decoder.
+Then submit it as: HONSOC{decoded_words_with_underscores}
+
+Message:
+-- --- .-. ... . / --- -. / -- --- -... .. .-.. .

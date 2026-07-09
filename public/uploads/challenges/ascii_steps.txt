@@ -1,0 +1,5 @@
+HONSOC ASCII Steps
+
+Convert these decimal ASCII numbers to characters.
+
+72 79 78 83 79 67 123 97 115 99 105 105 95 115 116 101 112 115 95 100 111 110 101 125

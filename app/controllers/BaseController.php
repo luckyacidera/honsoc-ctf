@@ -2,16 +2,25 @@
 abstract class BaseController
 {
     protected UserModel $users;
+    protected SystemModel $system;
+    private ?array $currentUserCache = null;
+    private bool $currentUserLoaded = false;
 
     public function __construct()
     {
         $this->users = new UserModel();
+        $this->system = new SystemModel();
     }
 
     protected function currentUser(): ?array
     {
+        if ($this->currentUserLoaded) {
+            return $this->currentUserCache;
+        }
+        $this->currentUserLoaded = true;
         $id = $_SESSION[SESSION_USER_KEY] ?? null;
-        return $id ? $this->users->findById((int)$id) : null;
+        $this->currentUserCache = $id ? $this->users->findById((int)$id) : null;
+        return $this->currentUserCache;
     }
 
     protected function requireAuth(): array
@@ -19,6 +28,25 @@ abstract class BaseController
         $user = $this->currentUser();
         if (!$user) {
             redirect('page=auth&action=login');
+        }
+        return $user;
+    }
+
+
+
+    protected function eventIsStopped(): bool
+    {
+        return $this->system->eventIsStopped();
+    }
+
+    protected function requireEventOpenOrAdmin(): array
+    {
+        $user = $this->requireAuth();
+        if ($this->eventIsStopped() && ($user['role'] ?? '') !== 'admin') {
+            unset($_SESSION[SESSION_USER_KEY]);
+            session_regenerate_id(true);
+            $this->flash('error', 'The CTF has been stopped by the admin. Only the public leaderboard is available.');
+            redirect('page=hub');
         }
         return $user;
     }
@@ -38,8 +66,8 @@ abstract class BaseController
     {
         extract($data, EXTR_SKIP);
         $currentUser = $this->currentUser();
-        $score = $currentUser ? $this->users->getScore((int)$currentUser['id']) : 0;
-        $rank = $currentUser && $currentUser['role'] === 'participant' ? $this->users->getRank((int)$currentUser['id']) : 0;
+        $score = $currentUser ? (int)($currentUser['score_cache'] ?? 0) : 0;
+        $rank = $currentUser && $currentUser['role'] === 'participant' && $score > 0 ? $this->users->getRank((int)$currentUser['id']) : 0;
         $viewPath = ROOT_PATH . '/app/views/' . $view . '.php';
         if (!is_file($viewPath)) {
             throw new RuntimeException('View not found: ' . $view);

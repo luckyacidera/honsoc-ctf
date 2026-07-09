@@ -1,7 +1,7 @@
 <header class="app-header">
     <a class="brand" href="<?= url('page=hub') ?>">
         <span class="brand-mark"><?= svg_icon('terminal') ?></span>
-        <span class="brand-name">HonSoc<span>CTF</span></span>
+        <span class="brand-name">HONSOC<span>CTF</span></span>
     </a>
     <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
         <div class="admin-badge"><?= svg_icon('shield', 'tiny') ?> ADMIN MODE</div>

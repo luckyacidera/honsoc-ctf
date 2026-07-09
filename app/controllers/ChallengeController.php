@@ -11,7 +11,7 @@ class ChallengeController extends BaseController
 
     public function show(): void
     {
-        $user = $this->requireAuth();
+        $user = $this->requireEventOpenOrAdmin();
         $id = (int)($_GET['id'] ?? 0);
         $challenge = $this->challenges->find($id);
         if (!$challenge || (!$challenge['is_visible'] && $user['role'] !== 'admin')) {
@@ -23,15 +23,15 @@ class ChallengeController extends BaseController
         $this->render('challenge_detail', [
             'user' => $user,
             'challenge' => $challenge,
-            'solved' => $this->challenges->isSolved((int)$user['id'], $id),
-            'unlockedHintIds' => $this->challenges->unlockedHintIds((int)$user['id'], $id),
+            'solved' => ($user['role'] ?? '') === 'participant' && $this->challenges->isSolved((int)$user['id'], $id),
+            'unlockedHintIds' => ($user['role'] ?? '') === 'admin' ? array_map('intval', array_column($challenge['hints'], 'id')) : $this->challenges->unlockedHintIds((int)$user['id'], $id),
             'flash' => $flash,
         ]);
     }
 
     public function submit(): void
     {
-        $user = $this->requireAuth();
+        $user = $this->requireEventOpenOrAdmin();
         $id = (int)($_POST['challenge_id'] ?? 0);
         $flag = trim((string)($_POST['flag'] ?? ''));
         if ($flag === '') {
@@ -39,13 +39,17 @@ class ChallengeController extends BaseController
             redirect('page=challenge&action=show&id=' . $id);
         }
         $correct = $this->challenges->submitFlag((int)$user['id'], $id, $flag);
-        $this->flash($correct ? 'success' : 'error', $correct ? 'Challenge solved.' : 'Incorrect flag. Try again.');
+        if (($user['role'] ?? '') === 'admin') {
+            $this->flash($correct ? 'success' : 'error', $correct ? 'Correct flag. Admin checks are not counted in solves, rankings, or live feed.' : 'Incorrect flag. Try again.');
+        } else {
+            $this->flash($correct ? 'success' : 'error', $correct ? 'Challenge solved.' : 'Incorrect flag. Try again.');
+        }
         redirect('page=challenge&action=show&id=' . $id);
     }
 
     public function unlockHint(): void
     {
-        $user = $this->requireAuth();
+        $user = $this->requireEventOpenOrAdmin();
         $hintId = (int)($_POST['hint_id'] ?? 0);
         $challengeId = (int)($_POST['challenge_id'] ?? 0);
         $hint = $this->challenges->unlockHint((int)$user['id'], $hintId);
@@ -55,7 +59,7 @@ class ChallengeController extends BaseController
 
     public function download(): void
     {
-        $user = $this->requireAuth();
+        $user = $this->requireEventOpenOrAdmin();
         $attachmentId = (int)($_GET['attachment_id'] ?? 0);
         $row = Database::connect()->prepare('SELECT * FROM challenge_attachments WHERE id = ?');
         $row->execute([$attachmentId]);

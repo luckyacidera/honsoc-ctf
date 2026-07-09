@@ -1,5 +1,8 @@
 <?php require ROOT_PATH . '/app/views/partials/admin_tabs.php'; ?>
 <div class="admin-pad">
+    <?php if (!empty($flash)): ?>
+        <div class="flash <?= e($flash['type']) ?>"><?= svg_icon($flash['type']==='success' ? 'check' : 'alert', 'tiny') ?><?= e($flash['message']) ?></div>
+    <?php endif; ?>
     <div class="kpi-grid">
         <div class="kpi"><div class="kpi-head"><span>Participants</span><?= svg_icon('users', 'tiny') ?></div><div class="kpi-value"><?= (int)$totalParticipants ?></div></div>
         <div class="kpi"><div class="kpi-head"><span>Total Solves</span><?= svg_icon('check', 'tiny') ?></div><div class="kpi-value"><?= (int)$totalSolves ?></div></div>
@@ -28,7 +31,7 @@
                 <div class="empty-state" style="padding:18px 0"><?= svg_icon('activity', 'empty-icon') ?><p>No submissions yet</p></div>
             <?php endif; ?>
             <?php foreach ($recentSubmissions as $sub): ?>
-                <div class="feed-item <?= $sub['is_correct'] ? 'ok' : 'bad' ?>"><?= svg_icon($sub['is_correct'] ? 'check' : 'x', 'tiny') ?><span class="feed-agent"><?= e($sub['agent_name']) ?></span><span class="feed-title"><?= e($sub['challenge_title']) ?></span><span class="feed-time"><?= fmt_time($sub['created_at']) ?></span></div>
+                <div class="feed-item <?= $sub['is_correct'] ? 'ok' : 'bad' ?>"><?= svg_icon($sub['is_correct'] ? 'check' : 'x', 'tiny') ?><span class="feed-agent"><?= e(mask_agent_name($sub['agent_name'])) ?></span><span class="feed-title"><?= e($sub['challenge_title']) ?></span><span class="feed-time"><?= fmt_time($sub['created_at']) ?></span></div>
             <?php endforeach; ?>
         </div>
     </div>

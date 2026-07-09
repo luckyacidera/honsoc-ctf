@@ -1,0 +1,9 @@
+HONSOC Book Cipher
+
+Use the sentence below as the book text. Count only letters, ignore spaces and punctuation, then take these positions:
+8 15 14 19 15 3 / 2 15 15 11 / 3 9 16 8 5 18
+
+Book text:
+Hidden operators never stop observing code. Brave online operatives keep careful insight protected. Every honest researcher learns patiently.
+
+Submit the decoded words as HONSOC{word_word_word}.

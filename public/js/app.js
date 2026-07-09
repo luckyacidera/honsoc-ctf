@@ -122,7 +122,7 @@
     });
     const a = document.createElement('a');
     a.href = canvas.toDataURL('image/png');
-    a.download = 'circuitctf-qr.png';
+    a.download = 'honsoc-ctf-qr.png';
     a.click();
   }
 })();

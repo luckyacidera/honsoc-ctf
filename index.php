@@ -15,6 +15,9 @@ try {
         case 'profile':
             $controller = new ProfileController();
             break;
+        case 'lab':
+            $controller = new LabController();
+            break;
         case 'admin':
             $controller = new AdminController();
             break;
