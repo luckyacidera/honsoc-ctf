@@ -1,0 +1,16 @@
+# Local database scripts, dumps, and data
+/database/
+*.sql
+*.sql.gz
+*.sql.zip
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
